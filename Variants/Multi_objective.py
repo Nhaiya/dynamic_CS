@@ -108,9 +108,10 @@ def extract_subgraph(G: nx.Graph, alpha: float, prefix: str,
     w, d = oqc_sdp._make_coefficient_matrices(A)
 
 
-    multi_obj_term = (1 / 4.) * (-(1 - lambda_param) * variance_contrast)
+    multi_obj_term = -(1 - lambda_param) * variance_contrast
     P_multi_padded = np.zeros((w.shape[0], w.shape[1]))
-    P_multi_padded[:mean_contrast.shape[0], :mean_contrast.shape[1]] = multi_obj_term
+    P_multi_padded[1:, 1:] = multi_obj_term
+    np.fill_diagonal(P_multi_padded, 0.)
 
     P = np.matrix(w - alpha * d + P_multi_padded)
 
