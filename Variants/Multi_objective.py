@@ -11,7 +11,7 @@ from utils import solve_sdp_and_round, load_dynamic_data
 
 ALPHA_AB = 0.077
 ALPHA_BA = 0.033
-LAMBDA_VALUES = [0.3]
+LAMBDA_VALUES = [0.5]
 T_MAX_LOCAL_SEARCH = 50
 
 
@@ -104,18 +104,23 @@ def extract_subgraph(G: nx.Graph, alpha: float, prefix: str,
                                         variance_contrast: np.ndarray,
                                         lambda_param: float) -> Tuple[set, float]:
    
-    A = np.matrix(nx.to_numpy_array(G))
+    # Eq. 4.9: fold the variance penalty into the edge weights
+    C_mod = nx.to_numpy_array(G, nodelist=range(N_ROIS)) - (1 - lambda_param) * variance_contrast
+    np.fill_diagonal(C_mod, 0.)
+
+    G_mod = nx.Graph()
+    G_mod.add_nodes_from(range(N_ROIS))
+    for i in range(N_ROIS):
+        for j in range(i + 1, N_ROIS):
+            if abs(C_mod[i, j]) > 1e-9:
+                G_mod.add_edge(i, j, weight=C_mod[i, j])
+
+    A = np.matrix(nx.to_numpy_array(G_mod, nodelist=range(N_ROIS)))
     w, d = oqc_sdp._make_coefficient_matrices(A)
 
+    P = np.matrix(w - alpha * d)
 
-    multi_obj_term = -(1 - lambda_param) * variance_contrast
-    P_multi_padded = np.zeros((w.shape[0], w.shape[1]))
-    P_multi_padded[1:, 1:] = multi_obj_term
-    np.fill_diagonal(P_multi_padded, 0.)
-
-    P = np.matrix(w - alpha * d + P_multi_padded)
-
-    nodes, _ = solve_sdp_and_round(G, P, A, alpha, prefix)
+    nodes, _ = solve_sdp_and_round(G_mod, P, A, alpha, prefix)
    
     final_score = score(G, nodes, alpha, lambda_param,
                                                mean_contrast, variance_contrast)
