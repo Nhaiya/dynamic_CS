@@ -300,7 +300,7 @@ def Symmetric(subjects_A: List[np.ndarray],
         contrasts.append(C_t)
     
     contrasts = np.array(contrasts)
-    mean_contrast = np.mean(contrasts, axis=0)
+    mean_contrast = C_mean
     variance_contrast = np.var(contrasts, axis=0)
     
     prefix = f"multiobjective_symmetric_{lambda_param}".replace('.', '_')
